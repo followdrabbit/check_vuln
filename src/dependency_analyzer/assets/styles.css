@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101722;--hero:#141e2c;--panel:#182334;--line:#2c3b50;--text:#edf2fa;--muted:#a9bbd2;--accent:#87c8ff;--critical:#ff929d;--high:#ffae88;--medium:#f3cf78;--low:#8abfff;--green:#81dfb0;--row:#1c2a3d;font:15px/1.55 system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f5fa;--hero:#e5edf8;--panel:#fff;--line:#c6d1de;--text:#111d2c;--muted:#425873;--accent:#005da5;--critical:#a51430;--high:#a53a14;--medium:#785500;--low:#1556a3;--green:#146b48;--row:#e8eff8}
+body{margin:0;background:var(--bg);color:var(--text)}
+.shell{width:min(1500px,100% - 3rem);margin:auto}
+.masthead{background:var(--hero);padding:2.6rem 0 1.8rem;overflow-wrap:anywhere}
+.hero,.section-head,.utilities,.toolbar,.pager{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.hero,.section-head{justify-content:space-between}
+.brand{font-size:.75rem;font-weight:750;letter-spacing:.13em;color:var(--accent);margin:0}
+h1{font-size:clamp(1.7rem,5vw,2.7rem);letter-spacing:-.04em;line-height:1.1;margin:.45rem 0}
+h2{font-size:1.5rem;margin:.75rem 0}h3{margin:.15rem 0 .7rem;font-size:1rem}
+p{margin:.5rem 0}#scan-meta,.muted,.card span,small{color:var(--muted)}
+.navbar{background:var(--panel);border-block:1px solid var(--line);overflow:auto}
+nav{display:flex;gap:.75rem;align-items:stretch;white-space:nowrap}
+nav button{border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;padding:.9rem .7rem}
+nav button[aria-current]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:1.1rem 0 3rem}
+.cards,.charts{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));margin:1rem 0}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.card,article,.table-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.card strong{display:block;font-size:1.75rem;line-height:1.15;font-variant-numeric:tabular-nums}
+.chart-row{display:grid;grid-template-columns:minmax(5rem,1fr) 2fr auto;align-items:center;width:100%;margin:.2rem 0;text-align:left}
+meter{width:100%;accent-color:var(--accent)}button,input,select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:.42rem .65rem;background:var(--panel);color:var(--text)}
+button{cursor:pointer}button:hover{background:var(--row)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+a{color:var(--accent);overflow-wrap:anywhere}
+.skip{position:absolute;left:-10000px}.skip:focus{left:1rem;top:1rem;background:var(--panel);padding:.5rem}
+.toolbar{margin-bottom:.8rem;align-items:end}.toolbar label{display:grid;font-size:.8rem;color:var(--muted);gap:.25rem}
+.table-box{padding:0;overflow:auto;max-height:65vh}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{text-align:left;padding:.65rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel);z-index:1;white-space:nowrap}
+th button{padding:0;border:0;background:transparent;font-weight:700}
+tbody tr:hover{background:var(--row)}
+.pager{margin:.8rem 0}.pill{white-space:nowrap;font-weight:650;color:var(--muted)}
+.CRITICAL{color:var(--critical)}.HIGH,.VULNERABLE{color:var(--high)}.MEDIUM{color:var(--medium)}.LOW{color:var(--low)}.NO_KNOWN_VULNERABILITIES{color:var(--green)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:min(900px,94vw);width:100%;max-height:85vh;padding:1.4rem}
+dialog::backdrop{background:#0009}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.notice{border-left:3px solid var(--medium);padding:.5rem .85rem;background:var(--panel)}
+@media(max-width:620px){.shell{width:calc(100% - 1.5rem)}.masthead{padding:1.4rem 0}}
+@media print{ :root,:root[data-theme=light]{color-scheme:light;--bg:#fff;--hero:#fff;--panel:#fff;--line:#888;--text:#000;--muted:#222;--accent:#005da5}
+.navbar,.utilities,.toolbar,.pager,.skip{display:none}.table-box{max-height:none;overflow:visible}.shell{width:100%}th{position:static}article,.card{break-inside:avoid}}

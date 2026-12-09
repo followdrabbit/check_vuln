@@ -1,0 +1,6 @@
+package,version
+sample-widget,1.0
+sample-widget,1.1
+sample-unknown,1.0
+private-tool,2.0
+invalid package,1.0

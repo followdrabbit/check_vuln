@@ -1,0 +1,908 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dependency-analyzer:report:1.0.0",
+  "title": "Dependency vulnerability report",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "metadata",
+    "summary",
+    "source_status",
+    "dependencies",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "total_valid_records",
+        "total_invalid_records",
+        "total_unique_packages",
+        "total_unique_package_versions",
+        "total_packages_scanned",
+        "total_vulnerable_packages",
+        "total_vulnerable_package_versions",
+        "total_packages_without_known_vulnerabilities",
+        "total_inconclusive_packages",
+        "total_unique_vulnerabilities",
+        "total_vulnerability_occurrences",
+        "total_kev_vulnerabilities",
+        "total_vulnerabilities_with_fix",
+        "total_vulnerabilities_without_known_fix",
+        "severity_distribution",
+        "priority_distribution",
+        "status_distribution",
+        "tool_name",
+        "tool_version",
+        "scan_id",
+        "scan_started_at",
+        "scan_finished_at",
+        "input_file_name",
+        "schema_version",
+        "input_file_sha256",
+        "scan_duration_seconds",
+        "epss_threshold",
+        "total_input_records",
+        "total_duplicate_records",
+        "cache_ttl_seconds",
+        "sources_enabled",
+        "sources_available",
+        "sources_failed",
+        "scan_status",
+        "offline",
+        "scan_errors"
+      ],
+      "properties": {
+        "total_valid_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_invalid_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_package_versions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_packages_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerable_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerable_package_versions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_packages_without_known_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_inconclusive_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerability_occurrences": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_kev_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerabilities_with_fix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerabilities_without_known_fix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "severity_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "priority_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "status_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "tool_name": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "scan_id": {
+          "type": "string"
+        },
+        "scan_started_at": {
+          "type": "string"
+        },
+        "scan_finished_at": {
+          "type": "string"
+        },
+        "input_file_name": {
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "input_file_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scan_duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "epss_threshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "total_input_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_duplicate_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_ttl_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sources_enabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources_available": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources_failed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scan_status": {
+          "enum": [
+            "COMPLETE",
+            "INCOMPLETE"
+          ]
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "scan_errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "dependency_id",
+              "status",
+              "message"
+            ],
+            "properties": {
+              "dependency_id": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "VULNERABLE",
+                  "NO_KNOWN_VULNERABILITIES",
+                  "INCONCLUSIVE",
+                  "INVALID_INPUT",
+                  "PACKAGE_NOT_FOUND",
+                  "UNSUPPORTED_INPUT"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "source_status": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "type",
+          "status",
+          "queries",
+          "successes",
+          "errors",
+          "cache_hits",
+          "elapsed_seconds",
+          "errors_detail"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "detection",
+              "enrichment"
+            ]
+          },
+          "status": {
+            "enum": [
+              "DISABLED",
+              "AVAILABLE",
+              "NOT_QUERIED",
+              "PARTIAL",
+              "FAILED"
+            ]
+          },
+          "queries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "successes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cache_hits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "errors_detail": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "dependency_id",
+          "status",
+          "message"
+        ],
+        "properties": {
+          "dependency_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "VULNERABLE",
+              "NO_KNOWN_VULNERABILITIES",
+              "INCONCLUSIVE",
+              "INVALID_INPUT",
+              "PACKAGE_NOT_FOUND",
+              "UNSUPPORTED_INPUT"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vulnerability": {
+      "type": "object",
+      "required": [
+        "vulnerability_id",
+        "package_name",
+        "affected_version",
+        "last_checked_at",
+        "cve_id",
+        "title",
+        "description",
+        "recommended_fixed_version",
+        "cvss_version",
+        "cvss_vector",
+        "cvss_source",
+        "epss_date",
+        "cisa_kev_date_added",
+        "cisa_kev_due_date",
+        "cisa_kev_required_action",
+        "known_ransomware_use",
+        "remediation_reason",
+        "remediation_recommendation",
+        "published_at",
+        "modified_at",
+        "ghsa_ids",
+        "aliases",
+        "fixed_versions",
+        "cwe_ids",
+        "references",
+        "sources",
+        "cvss_score",
+        "epss_score",
+        "epss_percentile",
+        "severity",
+        "remediation_priority",
+        "affected_version_ranges",
+        "cvss_metrics",
+        "evidence",
+        "withdrawn",
+        "cisa_kev"
+      ],
+      "properties": {
+        "vulnerability_id": {
+          "type": "string"
+        },
+        "package_name": {
+          "type": "string"
+        },
+        "affected_version": {
+          "type": "string"
+        },
+        "last_checked_at": {
+          "type": "string"
+        },
+        "cve_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recommended_fixed_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cvss_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cvss_vector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cvss_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "epss_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cisa_kev_date_added": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cisa_kev_due_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cisa_kev_required_action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "known_ransomware_use": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remediation_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remediation_recommendation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "published_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modified_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ghsa_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fixed_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cwe_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cvss_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "epss_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "epss_percentile": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "UNKNOWN",
+            "NONE",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "remediation_priority": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3",
+            "UNASSESSED"
+          ]
+        },
+        "affected_version_ranges": {
+          "type": "array",
+          "items": {}
+        },
+        "cvss_metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "origin",
+              "version",
+              "vector",
+              "score"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "origin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": "string"
+              },
+              "vector": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "score": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "withdrawn": {
+          "type": "boolean"
+        },
+        "cisa_kev": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": [
+        "dependency_id",
+        "ecosystem",
+        "highest_severity",
+        "remediation_priority",
+        "original_package_name",
+        "original_version",
+        "normalized_package_name",
+        "normalized_version",
+        "purl",
+        "recommended_fixed_version",
+        "scanned_at",
+        "status",
+        "scan_status",
+        "enrichment_status",
+        "vulnerability_count",
+        "kev_count",
+        "highest_cvss_score",
+        "highest_epss_score",
+        "vulnerabilities",
+        "sources",
+        "errors",
+        "public_metadata"
+      ],
+      "properties": {
+        "dependency_id": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "highest_severity": {
+          "type": "string"
+        },
+        "remediation_priority": {
+          "type": "string"
+        },
+        "original_package_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "original_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized_package_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recommended_fixed_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scanned_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "VULNERABLE",
+            "NO_KNOWN_VULNERABILITIES",
+            "INCONCLUSIVE",
+            "INVALID_INPUT",
+            "PACKAGE_NOT_FOUND",
+            "UNSUPPORTED_INPUT"
+          ]
+        },
+        "scan_status": {
+          "enum": [
+            "NOT_SCANNED",
+            "COMPLETE",
+            "PARTIAL"
+          ]
+        },
+        "enrichment_status": {
+          "enum": [
+            "NOT_REQUESTED",
+            "COMPLETE",
+            "PARTIAL"
+          ]
+        },
+        "vulnerability_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kev_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "highest_cvss_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "highest_epss_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vulnerabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vulnerability"
+          }
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "public_metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "latest_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "release_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "installed_version_published": {
+              "type": "boolean"
+            },
+            "installed_version_has_active_artifacts": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "references": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "latest_version",
+            "release_count",
+            "installed_version_published",
+            "installed_version_has_active_artifacts",
+            "references"
+          ]
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_valid_records",
+        "total_invalid_records",
+        "total_unique_packages",
+        "total_unique_package_versions",
+        "total_packages_scanned",
+        "total_vulnerable_packages",
+        "total_vulnerable_package_versions",
+        "total_packages_without_known_vulnerabilities",
+        "total_inconclusive_packages",
+        "total_unique_vulnerabilities",
+        "total_vulnerability_occurrences",
+        "total_kev_vulnerabilities",
+        "total_vulnerabilities_with_fix",
+        "total_vulnerabilities_without_known_fix",
+        "severity_distribution",
+        "priority_distribution",
+        "status_distribution"
+      ],
+      "properties": {
+        "total_valid_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_invalid_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_package_versions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_packages_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerable_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerable_package_versions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_packages_without_known_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_inconclusive_packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unique_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerability_occurrences": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_kev_vulnerabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerabilities_with_fix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_vulnerabilities_without_known_fix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "severity_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "priority_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "status_distribution": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

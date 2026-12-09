@@ -1,0 +1,5 @@
+package,version
+requests,2.28.1
+urllib3,1.26.5
+Django,3.2.1
+flask,2.0.1
