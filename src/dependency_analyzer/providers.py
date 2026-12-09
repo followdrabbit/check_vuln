@@ -1,5 +1,5 @@
 import re
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote
 
 from .transport import SourceError
@@ -25,6 +25,19 @@ def capture(call, *args):
         return call(*args), None
     except SourceError as error:
         return None, str(error)
+
+
+def parallel(function, values, workers, progress, stage):
+    total = len(values)
+    progress(stage, 0, total)
+    results = {}
+    if values:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            pending = {pool.submit(capture, function, value): value for value in values}
+            for done, future in enumerate(as_completed(pending), 1):
+                results[pending[future]] = future.result()
+                progress(stage, done, total)
+    return {value: results[value] for value in values}
 
 
 class OSV:
@@ -74,17 +87,16 @@ class OSV:
             raise SourceError("OSV advisory identifier mismatch")
         return data
 
-    def scan(self, keys):
+    def scan(self, keys, progress=lambda *_: None, stage="Detecting"):
         found, errors = {}, {}
+        progress(stage + " / OSV batches", 0, len(keys))
         for batch in chunks(keys, self.batch_size):
             matches, failures = self.query(batch)
             found.update(matches)
             errors.update(failures)
+            progress(stage + " / OSV batches", len(found), len(keys))
         ids = sorted(set().union(*found.values()) - self.details.keys()) if found else []
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            self.details.update(
-                zip(ids, pool.map(lambda ident: capture(self.detail, ident), ids), strict=True)
-            )
+        self.details.update(parallel(self.detail, ids, self.workers, progress, stage + " / OSV advisories"))
         return {
             key: (
                 [self.details[i][0] for i in sorted(found[key]) if self.details[i][0] is not None],

@@ -51,7 +51,11 @@ A precedência é CLI, variáveis `DVA_*`, TOML e padrão. Consulte [config.exam
 
 Para inventários sensíveis, configure `allowlist` com os nomes públicos autorizados e `private_patterns` com padrões sobre nomes normalizados. O filtro é aplicado antes das consultas. Se as listas estiverem vazias, os nomes válidos podem ser enviados aos providers habilitados. Consulte [envios por fonte](docs/data_sources.md).
 
-Configure `GITHUB_TOKEN` e `NVD_API_KEY` no ambiente da execução, preferencialmente pelo gerenciador de segredos corporativo. `.env.example` lista as variáveis aceitas. A ferramenta lê o ambiente do processo. Para proxy e certificados, use `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE` e, quando aplicável, `SSL_CERT_DIR`. O arquivo PEM de CA deve conter as raízes necessárias pela organização.
+Configure `GITHUB_TOKEN` e `NVD_API_KEY` no ambiente da execução ou no arquivo `.env` do diretório em que o comando é executado. As variáveis do processo têm precedência. Use uma atribuição `CHAVE=valor` por linha, com aspas opcionais. Em execuções online, a CLI informa a origem das credenciais das fontes habilitadas sem mostrar os valores. A aceitação das credenciais é avaliada durante as consultas.
+
+A CLI mostra a etapa, o provedor, a barra de progresso e o tempo decorrido. Durante consultas demoradas, o indicador é atualizado aproximadamente a cada cinco segundos. Use `--verbose` para ver os erros por fonte no resumo ou `--quiet` para ocultar o progresso e o resumo.
+
+Para proxy e certificados, configure `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE` e, quando aplicável, `SSL_CERT_DIR` no ambiente do processo. O arquivo PEM de CA deve conter as raízes necessárias pela organização.
 
 O cache opcional armazena respostas em `.analyzer-cache`, com TTL de 24 horas por padrão. Use o mesmo conjunto de fontes, inventário e configuração de lote para reproduzir as chaves offline. O modo offline consulta exclusivamente o cache local dentro do TTL. O relatório registra a resposta em cache mais antiga por fonte. Um cache ausente, expirado ou com resposta inválida deixa a cobertura incompleta.
 

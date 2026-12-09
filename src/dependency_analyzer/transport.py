@@ -22,6 +22,7 @@ HOSTS = {
     "epss": "https://api.first.org",
     "pypi": "https://pypi.org",
 }
+AUTH_VARIABLES = {"github": "GITHUB_TOKEN", "nvd": "NVD_API_KEY"}
 
 
 class SourceError(Exception):
@@ -56,7 +57,7 @@ def retry_delay(value):
 
 
 class Transport:
-    def __init__(self, client, config):
+    def __init__(self, client, config, credentials=None):
         self.client, self.config = client, config
         self.stats = defaultdict(
             lambda: {"queries": 0, "successes": 0, "errors": 0, "elapsed_seconds": 0, "cache_hits": 0}
@@ -64,7 +65,11 @@ class Transport:
         self.lock = Lock()
         self.gates = defaultdict(Lock)
         self.next_call = defaultdict(float)
-        self.secrets = [value for key in ("GITHUB_TOKEN", "NVD_API_KEY") if (value := os.getenv(key))]
+        environment = {source: os.getenv(key) for source, key in AUTH_VARIABLES.items()}
+        self.credentials = environment if credentials is None else credentials
+        self.secrets = list(
+            dict.fromkeys(value for value in (*environment.values(), *self.credentials.values()) if value)
+        )
         self.secrets.extend(
             value
             for value in (
@@ -124,12 +129,13 @@ class Transport:
         if config["offline"]:
             raise SourceError("Missing, expired or invalid cached data")
         headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
+        credential = self.credentials.get(source)
         if source == "github":
             headers["Accept"] = "application/vnd.github+json"
-            if token := os.getenv("GITHUB_TOKEN"):
-                headers["Authorization"] = "Bearer " + token
-        if source == "nvd" and (key_value := os.getenv("NVD_API_KEY")):
-            headers["apiKey"] = key_value
+            if credential:
+                headers["Authorization"] = "Bearer " + credential
+        if source == "nvd" and credential:
+            headers["apiKey"] = credential
         for attempt in range(config["retries"] + 1):
             delay = 0
             try:
@@ -137,9 +143,7 @@ class Transport:
                     with self.gates[source]:
                         time.sleep(max(0, self.next_call[source] - time.monotonic()))
                         interval = (
-                            (0.7 if os.getenv("NVD_API_KEY") else 6.2)
-                            if source == "nvd"
-                            else (0.8 if os.getenv("GITHUB_TOKEN") else 61)
+                            (0.7 if credential else 6.2) if source == "nvd" else (0.8 if credential else 61)
                         )
                         self.next_call[source] = time.monotonic() + interval
                 with self.client.stream(

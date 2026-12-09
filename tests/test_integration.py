@@ -28,6 +28,7 @@ def setup_cli(tmp_path, monkeypatch, handler=simulate):
     monkeypatch.setattr("dependency_analyzer.transport.time.sleep", lambda *args: None)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.delenv("NVD_API_KEY", raising=False)
+    monkeypatch.chdir(tmp_path)
     inventory = tmp_path / "inventory.csv"
     inventory.write_text(
         "package,version\n" + "".join(",".join(row) + "\n" for row in PUBLIC_EXAMPLE), encoding="utf-8"
@@ -44,6 +45,30 @@ def setup_cli(tmp_path, monkeypatch, handler=simulate):
         "--quiet",
     ]
     return calls, arguments, tmp_path / "report" / (REPORT + ".json")
+
+
+def test_credentials_and_progress(tmp_path, monkeypatch, capsys):
+    calls, args, report = setup_cli(tmp_path, monkeypatch)
+    github_token = "test-github-token"
+    nvd_key = "test-nvd-environment-key"
+    (tmp_path / ".env").write_text(
+        f'GITHUB_TOKEN="{github_token}"\nNVD_API_KEY=file-nvd-key\n', encoding="utf-8"
+    )
+    monkeypatch.setenv("NVD_API_KEY", nvd_key)
+    args.remove("--quiet")
+
+    assert cli.main(args + ["--providers", "osv,github,nvd"]) == 0
+
+    headers = {request.url.host: request.headers for request in calls}
+    assert headers["api.github.com"]["Authorization"] == f"Bearer {github_token}"
+    assert headers["services.nvd.nist.gov"]["apiKey"] == nvd_key
+    captured = capsys.readouterr()
+    assert "GITHUB_TOKEN loaded from .env" in captured.err
+    assert "NVD_API_KEY loaded from environment" in captured.err
+    assert "Detecting / GitHub [####################] 1/1" in captured.err
+    assert "Enriching / NVD [####################] 1/1" in captured.err
+    for secret in (github_token, nvd_key, "file-nvd-key"):
+        assert secret not in captured.err + captured.out + report.read_text(encoding="utf-8")
 
 
 def test_full_scan_and_fixes(tmp_path, monkeypatch):

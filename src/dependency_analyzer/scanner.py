@@ -1,5 +1,4 @@
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 
 from packaging.version import InvalidVersion, Version
@@ -7,12 +6,7 @@ from packaging.version import InvalidVersion, Version
 from .intelligence import PRIORITIES, SEVERITIES, correlate, identifiers, make_vulnerability, url
 from .matching import match
 from .models import now
-from .providers import CVE, EPSS, KEV, NVD, OSV, GitHub, PyPI, capture, chunks
-
-
-def parallel(function, values, workers):
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        return dict(zip(values, pool.map(lambda value: capture(function, value), values), strict=True))
+from .providers import CVE, EPSS, KEV, NVD, OSV, GitHub, PyPI, capture, chunks, parallel
 
 
 def permitted(name, config):
@@ -39,14 +33,18 @@ class Scanner:
             self.success.add(source)
         return data, error
 
-    def detect(self, keys):
+    def detect(self, keys, stage="Detecting"):
         results = defaultdict(list)
         if "osv" in self.enabled:
-            for key, result in self.osv.scan(keys).items():
+            for key, result in self.osv.scan(keys, self.progress, stage).items():
                 results[key].append(("osv", *self.record("osv", result)))
         if "github" in self.enabled:
             names = sorted({name for name, _ in keys} - self.github.keys())
-            self.github.update(parallel(GitHub(self.http).advisories, names, self.workers))
+            self.github.update(
+                parallel(
+                    GitHub(self.http).advisories, names, self.workers, self.progress, stage + " / GitHub"
+                )
+            )
             for key in keys:
                 results[key].append(("github", *self.record("github", self.github[key[0]])))
         return results
@@ -88,8 +86,8 @@ class Scanner:
                 dep.errors.append("Excluded by inventory privacy policy")
                 continue
             targets[dep.normalized_package_name, dep.normalized_version] = dep
-        self.progress("Detecting", 0, len(targets))
         scanned = self.detect(list(targets))
+        self.progress("Evaluating dependencies", 0, len(targets))
         detections = {}
         for index, (key, dep) in enumerate(targets.items(), 1):
             hits, sources, errors = self.evaluate(key, scanned[key])
@@ -110,24 +108,39 @@ class Scanner:
                 else "INCONCLUSIVE"
             )
             if index % 100 == 0 or index == len(targets):
-                self.progress("Detecting", index, len(targets))
+                self.progress("Evaluating dependencies", index, len(targets))
         groups = correlate(detections)
         cves = sorted(ident for ident in groups if CVE.fullmatch(ident))
-        self.progress("Enriching", 0, len(cves))
-        nvd_results = parallel(NVD(self.http).cve, cves, self.workers) if "nvd" in self.enabled else {}
-        nvd = {ident: self.record("nvd", result)[0] for ident, result in nvd_results.items()}
-        kev = (
-            self.record("kev", capture(KEV(self.http).catalog))[0] if cves and "kev" in self.enabled else None
+        nvd_results = (
+            parallel(NVD(self.http).cve, cves, self.workers, self.progress, "Enriching / NVD")
+            if "nvd" in self.enabled
+            else {}
         )
+        nvd = {ident: self.record("nvd", result)[0] for ident, result in nvd_results.items()}
+        kev = None
+        if cves and "kev" in self.enabled:
+            self.progress("Enriching / KEV catalog", 0, 1)
+            kev = self.record("kev", capture(KEV(self.http).catalog))[0]
+            self.progress("Enriching / KEV catalog", 1, 1)
         epss, epss_errors = {}, {}
         if "epss" in self.enabled:
+            self.progress("Enriching / EPSS", 0, len(cves))
+            done = 0
             for batch in chunks(cves, 50):
                 records, error = self.record("epss", capture(EPSS(self.http).batch, batch))
                 epss.update(records or {})
                 if error:
                     epss_errors.update(dict.fromkeys(batch, error))
+                done += len(batch)
+                self.progress("Enriching / EPSS", done, len(cves))
         projects = (
-            parallel(PyPI(self.http).project, sorted({key[0] for key in targets}), self.workers)
+            parallel(
+                PyPI(self.http).project,
+                sorted({key[0] for key in targets}),
+                self.workers,
+                self.progress,
+                "Enriching / PyPI",
+            )
             if "pypi" in self.enabled
             else {}
         )
@@ -199,15 +212,17 @@ class Scanner:
                     and (releases is None or releases.get(fix))
                 ][:20]
         candidate_keys = {item for fixes in candidates.values() for item in fixes}
-        self.progress("Validating remediation", 0, len(candidate_keys))
         checked = {key: scanned[key] for key in candidate_keys & scanned.keys()}
-        checked.update(self.detect(sorted(candidate_keys - checked.keys())))
+        checked.update(self.detect(sorted(candidate_keys - checked.keys()), "Validating remediation"))
+        self.progress("Evaluating remediation", 0, len(checked))
         # Evaluate each candidate once, even when several installed versions share it.
         verified = set()
-        for candidate, scans in checked.items():
+        for index, (candidate, scans) in enumerate(checked.items(), 1):
             hits, sources, errors = self.evaluate(candidate, scans)
             if sources and not hits and not errors:
                 verified.add(candidate)
+            if index % 100 == 0 or index == len(checked):
+                self.progress("Evaluating remediation", index, len(checked))
         for key, dep in targets.items():
             chosen = next(
                 (candidate[1] for candidate in candidates.get(key, []) if candidate in verified), None
@@ -220,7 +235,6 @@ class Scanner:
                     if chosen
                     else "No candidate was verified across enabled detection sources. Review advisory and mitigations."
                 )
-        self.progress("Validating remediation", len(checked), len(checked))
         return self.source_status()
 
     @staticmethod

@@ -3,8 +3,10 @@ import ssl
 import sys
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
+from threading import Event, Lock, Thread
 from zipfile import BadZipFile
 
 import httpx
@@ -19,7 +21,81 @@ from .inventory import InventoryError, inventory
 from .models import now
 from .reporting import write_reports
 from .scanner import Scanner, summary
-from .transport import Transport
+from .transport import AUTH_VARIABLES, Transport
+
+
+def load_credentials(providers, quiet):
+    selected = {source: key for source, key in AUTH_VARIABLES.items() if source in providers}
+    environment = {key: os.getenv(key) for key in selected.values()}
+    missing = {key for key, value in environment.items() if value is None}
+    file_values = {}
+    if missing:
+        try:
+            with Path(".env").open(encoding="utf-8-sig") as stream:
+                for line in stream:
+                    key, _, value = line.partition("=")
+                    key = key.strip().removeprefix("export ").strip()
+                    if key in missing:
+                        value = value.strip()
+                        if len(value) >= 2 and value[0] in {"'", '"'} and value[-1] == value[0]:
+                            value = value[1:-1]
+                        file_values[key] = value
+        except FileNotFoundError:
+            pass
+    credentials = {}
+    for source, key in selected.items():
+        value = environment[key]
+        credentials[source] = file_values.get(key) if value is None else value
+        if not quiet:
+            origin = ".env" if value is None else "environment"
+            status = f"loaded from {origin}" if credentials[source] else "missing (anonymous requests)"
+            print(f"{source}: {key} {status}", file=sys.stderr, flush=True)
+    return credentials
+
+
+@contextmanager
+def scan_progress(quiet):
+    if quiet:
+        yield lambda *_: None
+        return
+
+    stop, lock = Event(), Lock()
+    current = None
+    last_print = stage_started = time.monotonic()
+
+    def render(waiting=False):
+        nonlocal last_print
+        stage, done, total = current
+        last_print = time.monotonic()
+        filled = 20 * done // total if total else 20
+        bar = "#" * filled + "-" * (20 - filled)
+        elapsed = last_print - stage_started
+        status = " | in progress" if waiting else ""
+        print(f"{stage} [{bar}] {done}/{total} | {elapsed:.0f}s{status}", file=sys.stderr, flush=True)
+
+    def update(stage, done, total):
+        nonlocal current, stage_started
+        with lock:
+            changed = current is None or current[0] != stage or done == 0
+            if changed:
+                stage_started = time.monotonic()
+            current = stage, done, total
+            if changed or done == total or time.monotonic() - last_print >= 5:
+                render()
+
+    def heartbeat():
+        while not stop.wait(1):
+            with lock:
+                if current and current[1] < current[2] and time.monotonic() - last_print >= 5:
+                    render(waiting=True)
+
+    worker = Thread(target=heartbeat, daemon=True)
+    worker.start()
+    try:
+        yield update
+    finally:
+        stop.set()
+        worker.join()
 
 
 def exit_code(dependencies, config):
@@ -52,15 +128,15 @@ def main(argv=None):
     try:
         path, config = load_config(argv)
         started, baseline = now(), time.monotonic()
-        deps, input_metadata = inventory(path, config["max_input_bytes"], config["max_records"])
         quiet = config["quiet"]
-
-        def progress(stage, done, total):
-            if not quiet:
-                print(f"{stage} [{done}/{total}]", file=sys.stderr)
-
         if not quiet:
-            print(f"{TOOL} | {len(deps):,} records", file=sys.stderr)
+            print("Reading inventory", file=sys.stderr, flush=True)
+        deps, input_metadata = inventory(path, config["max_input_bytes"], config["max_records"])
+        if not quiet:
+            print(f"{TOOL} | {len(deps):,} records", file=sys.stderr, flush=True)
+            if config["offline"]:
+                print("Offline mode | using local cache", file=sys.stderr, flush=True)
+        credentials = {} if config["offline"] else load_credentials(config["providers"], quiet)
         verify = (
             True
             if config["offline"]
@@ -75,8 +151,9 @@ def main(argv=None):
             follow_redirects=False,
             limits=httpx.Limits(max_connections=config["max_workers"]),
         ) as client:
-            http = Transport(client, config)
-            sources = Scanner(http, config, progress).scan(deps)
+            http = Transport(client, config, credentials)
+            with scan_progress(quiet) as progress:
+                sources = Scanner(http, config, progress).scan(deps)
         stats = summary(deps)
         code = exit_code(deps, config)
         scan_errors = [
@@ -119,6 +196,8 @@ def main(argv=None):
             "errors": scan_errors,
         }
         report = redact(report, http.secrets)
+        if not quiet:
+            print("Writing reports", file=sys.stderr, flush=True)
         paths = write_reports(report, Path(config["output"]), config["format"], path)
         if not quiet:
             print(f"Inventory: {report['metadata']['input_file_name']}")
